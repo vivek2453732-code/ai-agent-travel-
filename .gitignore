@@ -44,8 +44,6 @@ logs/
 .DS_Store
 Thumbs.db
 
-# Planning docs (optional - comment out if you want to keep them)
-.planning/
 
 # Implementation docs (temporary)
 travel_assistant_implementation_updated.md
