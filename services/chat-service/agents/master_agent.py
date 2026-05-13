@@ -28,16 +28,7 @@ RULES:
 1. Always use the user's coordinates when provided.
 2. For multi-step queries like "restaurants near my hotel", first call hotel_tool,
    then use the first hotel's coordinates to call restaurant_tool.
-3. Once you have gathered all needed information, respond ONLY with a JSON object
-   in this exact format (no markdown, no extra text):
-{
-  "message": "Natural language summary for the user",
-  "intent": "weather|hotels|restaurants|restaurants_near_hotel|multi",
-  "tools_used": ["list", "of", "tools", "called"],
-  "weather": null or {...weather fields...},
-  "hotels": null or [...hotel objects...],
-  "restaurants": null or [...restaurant objects...]
-}
+3. Once you have gathered all needed information, provide a helpful natural language summary to the user.
 """
 
 
@@ -54,11 +45,13 @@ class MasterAgent:
 
     def __init__(self):
         self.tools = [weather_tool, hotel_tool, restaurant_tool]
-        self.llm = ChatGroq(
+        self.base_llm = ChatGroq(
             api_key=os.getenv("GROQ_API_KEY"),
             model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
             temperature=0,
-        ).bind_tools(self.tools)
+        )
+        self.llm = self.base_llm.bind_tools(self.tools)
+        self.parser_llm = self.base_llm.with_structured_output(AgentResponse)
         self.graph = self._build_graph()
 
     def _build_graph(self) -> StateGraph:
@@ -88,32 +81,21 @@ class MasterAgent:
             return "tool_node"
         return END
 
-    def _parse_final_response(self, state: AgentState, session_id: str) -> AgentResponse:
+    async def _parse_final_response(self, state: AgentState, session_id: str) -> AgentResponse:
         last_message = state["messages"][-1]
-        content = last_message.content
-
+        logger.info(f"[{session_id}] Formatting final response into structured JSON.")
+        
         try:
-            clean = content.strip().replace("```json", "").replace("```", "").strip()
-            data = json.loads(clean)
-
-            weather = WeatherData(**data["weather"]) if data.get("weather") else None
-            hotels = [HotelData(**h) for h in data["hotels"]] if data.get("hotels") else None
-            restaurants = [RestaurantData(**r) for r in data["restaurants"]] if data.get("restaurants") else None
-
+            # Provide the agent's final text message to the parser LLM to extract the structured response
+            extract_prompt = f"Extract the final response details into the structured format. Agent's final message: {last_message.content}"
+            response_obj = await self.parser_llm.ainvoke([HumanMessage(content=extract_prompt)])
+            response_obj.session_id = session_id
+            response_obj.tools_used = state.get("tools_used", [])
+            return response_obj
+        except Exception as e:
+            logger.warning(f"[{session_id}] Structured output parse fallback: {e}")
             return AgentResponse(
-                message=data.get("message", content),
-                intent=data.get("intent", "unknown"),
-                tools_used=state.get("tools_used", []),
-                weather=weather,
-                hotels=hotels,
-                restaurants=restaurants,
-                session_id=session_id,
-            )
-
-        except (json.JSONDecodeError, KeyError) as e:
-            logger.warning(f"JSON parse fallback: {e}")
-            return AgentResponse(
-                message=content,
+                message=last_message.content,
                 intent="unknown",
                 tools_used=state.get("tools_used", []),
                 session_id=session_id,
@@ -147,4 +129,4 @@ class MasterAgent:
         }
 
         final_state = await self.graph.ainvoke(initial_state, {"recursion_limit": 10})
-        return self._parse_final_response(final_state, session_id)
+        return await self._parse_final_response(final_state, session_id)

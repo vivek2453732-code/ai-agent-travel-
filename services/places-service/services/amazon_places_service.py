@@ -28,7 +28,7 @@ class AmazonPlacesService:
             
         self.base_url = f"https://places.geo.{self.region}.amazonaws.com/places/v0/indexes/{self.place_index}"
 
-    def _search_nearby(
+    async def _search_nearby(
         self,
         lat: float,
         lon: float,
@@ -43,8 +43,8 @@ class AmazonPlacesService:
         if filter_categories:
             body["FilterCategories"] = filter_categories
 
-        with httpx.Client(timeout=10.0) as client:
-            response = client.post(
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.post(
                 f"{self.base_url}/search/position",
                 params={"key": self.api_key},
                 json=body,
@@ -52,7 +52,7 @@ class AmazonPlacesService:
             response.raise_for_status()
             return response.json().get("Results", [])
 
-    def _search_by_text(
+    async def _search_by_text(
         self,
         text: str,
         lat: float,
@@ -69,8 +69,8 @@ class AmazonPlacesService:
         if filter_categories:
             body["FilterCategories"] = filter_categories
 
-        with httpx.Client(timeout=10.0) as client:
-            response = client.post(
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.post(
                 f"{self.base_url}/search/text",
                 params={"key": self.api_key},
                 json=body,
@@ -94,11 +94,11 @@ class AmazonPlacesService:
         point = geometry.get("Point", [0, 0])
         return point[1], point[0]  # flip [lon, lat] → (lat, lon)
 
-    def search_hotels(
+    async def search_hotels(
         self, lat: float, lon: float, radius: int = 2000, city: str = ""
     ) -> List[HotelData]:
         try:
-            results = self._search_by_text(
+            results = await self._search_by_text(
                 text="Hotel", lat=lat, lon=lon, max_results=10
             )
             hotels = []
@@ -116,7 +116,7 @@ class AmazonPlacesService:
             logger.error(f"search_hotels error: {e}")
             raise
 
-    def search_restaurants(
+    async def search_restaurants(
         self,
         lat: float,
         lon: float,
@@ -129,7 +129,7 @@ class AmazonPlacesService:
             if city:
                 query_text += f" {city}"
                 
-            results = self._search_by_text(
+            results = await self._search_by_text(
                 text=query_text.strip(), lat=lat, lon=lon, max_results=10
             )
 

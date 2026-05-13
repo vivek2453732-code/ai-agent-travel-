@@ -18,6 +18,6 @@ async def get_hotels(
     """Searches for hotels near the given coordinates using Amazon Location Service."""
     try:
         service = AmazonPlacesService()
-        return service.search_hotels(lat=latitude, lon=longitude, radius=radius, city=city)
+        return await service.search_hotels(lat=latitude, lon=longitude, radius=radius, city=city)
     except Exception as e:
         raise HTTPException(status_code=502, detail=str(e))

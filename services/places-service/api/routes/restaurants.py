@@ -19,7 +19,7 @@ async def get_restaurants(
     """Searches for restaurants using Amazon Location Service."""
     try:
         service = AmazonPlacesService()
-        return service.search_restaurants(
+        return await service.search_restaurants(
             lat=latitude, lon=longitude, radius=radius, city=city, keyword=keyword
         )
     except Exception as e:
