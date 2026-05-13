@@ -1,0 +1,59 @@
+version: "3.9"
+
+services:
+
+  weather-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.weather
+    container_name: travel-weather
+    ports:
+      - "8001:8001"
+    env_file:
+      - services/weather-service/.env
+    restart: unless-stopped
+
+  places-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.places
+    container_name: travel-places
+    ports:
+      - "8002:8002"
+    env_file:
+      - services/places-service/.env
+    restart: unless-stopped
+
+  chat-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.chat
+    container_name: travel-chat
+    ports:
+      - "8000:8000"
+    env_file:
+      - services/chat-service/.env
+    environment:
+      - WEATHER_SERVICE_URL=http://weather-service:8001
+      - PLACES_SERVICE_URL=http://places-service:8002
+    volumes:
+      - ./services/chat-service/storage:/app/storage
+    depends_on:
+      - weather-service
+      - places-service
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+    container_name: travel-frontend
+    ports:
+      - "8501:8501"
+    env_file:
+      - frontend/.env
+    environment:
+      - CHAT_SERVICE_URL=http://chat-service:8000
+    depends_on:
+      - chat-service
+    restart: unless-stopped

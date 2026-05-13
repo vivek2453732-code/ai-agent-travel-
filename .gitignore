@@ -1,0 +1,51 @@
+# Environment & Secrets
+**/.env
+**/.env.local
+**/.env.*.local
+
+# Storage (JSON history files)
+**/storage/*.json
+
+# Python
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.pyw
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+.env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Build & Distribution
+*.egg-info/
+dist/
+build/
+*.egg
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Planning docs (optional - comment out if you want to keep them)
+.planning/
+
+# Implementation docs (temporary)
+travel_assistant_implementation_updated.md
