@@ -2,6 +2,7 @@
 
 from langchain_core.tools import tool
 from utils.logger import setup_logger
+from utils.auth import create_access_token
 import httpx
 import json
 import os
@@ -22,8 +23,13 @@ def hotel_tool(latitude: float, longitude: float, radius: int = 2000, city: str 
     try:
         params = {"latitude": latitude, "longitude": longitude, "radius": radius, "city": city}
 
+        token = create_access_token("chat-service")
         with httpx.Client(timeout=10.0) as client:
-            response = client.get(f"{PLACES_SERVICE_URL}/hotels", params=params)
+            response = client.get(
+                f"{PLACES_SERVICE_URL}/hotels", 
+                params=params,
+                headers={"Authorization": f"Bearer {token}"}
+            )
             response.raise_for_status()
             hotels = response.json()
 

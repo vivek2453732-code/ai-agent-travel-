@@ -31,7 +31,7 @@ async def chat(request: ChatRequest):
             session_id=session_id,
         )
 
-        StorageService.save_search({
+        await StorageService.save_search({
             "session_id": session_id,
             "query": request.query,
             "city": request.city,

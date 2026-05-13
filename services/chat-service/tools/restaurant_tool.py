@@ -2,6 +2,7 @@
 
 from langchain_core.tools import tool
 from utils.logger import setup_logger
+from utils.auth import create_access_token
 import httpx
 import json
 import os
@@ -31,8 +32,13 @@ def restaurant_tool(
         if cuisine:
             params["keyword"] = cuisine
 
+        token = create_access_token("chat-service")
         with httpx.Client(timeout=10.0) as client:
-            response = client.get(f"{PLACES_SERVICE_URL}/restaurants", params=params)
+            response = client.get(
+                f"{PLACES_SERVICE_URL}/restaurants", 
+                params=params,
+                headers={"Authorization": f"Bearer {token}"}
+            )
             response.raise_for_status()
             restaurants = response.json()
 

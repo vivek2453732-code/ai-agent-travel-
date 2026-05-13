@@ -17,8 +17,8 @@ logger = setup_logger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Chat Service starting up...")
-    StorageService.initialize_storage()
-    logger.info("JSON storage initialized.")
+    await StorageService.initialize_storage()
+    logger.info("SQLite storage initialized.")
     yield
     logger.info("Chat Service shutting down.")
 

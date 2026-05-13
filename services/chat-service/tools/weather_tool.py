@@ -2,6 +2,7 @@
 
 from langchain_core.tools import tool
 from utils.logger import setup_logger
+from utils.auth import create_access_token
 import httpx
 import json
 import os
@@ -27,8 +28,13 @@ def weather_tool(city: str, latitude: Optional[float] = None, longitude: Optiona
         if longitude is not None:
             params["longitude"] = longitude
 
+        token = create_access_token("chat-service")
         with httpx.Client(timeout=10.0) as client:
-            response = client.get(f"{WEATHER_SERVICE_URL}/weather", params=params)
+            response = client.get(
+                f"{WEATHER_SERVICE_URL}/weather", 
+                params=params,
+                headers={"Authorization": f"Bearer {token}"}
+            )
             response.raise_for_status()
             data = response.json()
 
